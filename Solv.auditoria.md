@@ -153,6 +153,45 @@
 
 Pruebas tras estos cambios: 269 pasan en PostgreSQL; 265 pasan en SQLite (4 omitidas, requieren PostgreSQL).
 
+### Tercera revisión: pendientes, barra de progreso y "Base Externa"
+10. **Pendientes resueltos con el documento oficial** (`official_data/baremos_y_formulas_transformacion.md`,
+    fuente de verdad):
+    - Estrés, Tabla 4: el ítem 19 está en el grupo B y el 22 en el grupo C. El motor ya lo hacía así.
+    - "Puede faltar 1": un ítem no respondido es "dato perdido (no se califica)" y el puntaje bruto es la
+      "suma de las calificaciones de los ítems". El motor suma los respondidos con el mismo factor: correcto.
+    - Sintomatología del estrés: el documento dice que los grupos de síntomas "son puramente descriptivos,
+      no se baremizan por separado". No es una función faltante.
+11. **Barra de progreso del Digitador**: contaba como respondida cualquier respuesta no vacía, aunque fuera
+    inválida (p. ej. "A veces" en una pregunta filtro), y mostraba 100 % en un participante incompleto. Ahora
+    solo cuenta las respuestas válidas, con la misma regla del backend, y avisa en pantalla qué valor guardado
+    no es válido. La lógica quedó en `frontend/src/utils/respuestas.ts` y se probó con 14 casos.
+12. **"Base Externa" clasificaba con baremos distintos a los oficiales.** Tenía una copia escrita a mano
+    con 37 de 45 valores distintos al documento. Algunos eran diferencias de forma; otros, valores
+    equivocados (total Forma A 18.9/26.0/31.6/38.1 en vez de 19.7/25.8/31.5/38.0; Retroalimentación A 14
+    en vez de 10; Influencia extralaboral B 37.5 en vez de 31.3; total B 38.1 en vez de 38.7). Ahora pide
+    los baremos al backend (`GET /results/baremos-oficiales`, los mismos del motor) y redondea igual que él.
+13. **"Base Externa" mostraba el TOTAL GENERAL como "síntomas fisiológicos" del estrés**: leía la columna
+    133 del Excel, que es el nivel del total general. Ya no lee esas columnas (no existen en el Excel).
+14. **"Base Externa", otros arreglos**:
+    - Error claro si el archivo no tiene el formato esperado (antes mostraba gráficas en cero).
+    - Acepta `.XLSX` en mayúsculas y permite volver a cargar el mismo archivo.
+    - Edad y antigüedad usan los mismos rangos que el dashboard de la app. Antes: 25 años caía en
+      "26 A 30", un año de nacimiento vacío daba "31 o Más" y una antigüedad vacía se contaba como
+      "Menos de un año".
+    - Ya no se pierden quienes tienen 10 o más personas a cargo.
+    - El área vacía cuenta como "No especificado", igual que en la app.
+15. **Redondeo de promedios (backend)**: el promedio por departamento (21.4 + 39.3) / 2 = 30.35 exacto daba
+    30.3 por un error de coma flotante (30.3499999…), cuando el redondeo oficial da 30.4. `round1` ahora
+    descarta ese ruido. Se recalcularon las 3 evaluaciones y ningún resultado individual cambió; solo afecta
+    promedios que caen justo en un límite.
+
+**Verificación de "Base Externa":** se exportó el Excel de cada una de las 3 empresas de prueba y se cargó en
+Base Externa. Coinciden con el dashboard de la app los niveles de riesgo de todas las dimensiones, dominios,
+totales, extralaboral y estrés (55 grupos por empresa), y las 606 celdas de la tabla de baremos por
+departamento.
+
+Pruebas tras la tercera revisión: 268 pasan en SQLite (4 omitidas, requieren PostgreSQL); TypeScript sin errores.
+
 ## 5. Lo que encontrarás en tus datos actuales al actualizar
 
 La simulación del mantenimiento sobre la copia de tu base indicó:
@@ -185,9 +224,9 @@ Si algo saliera mal, el backup se restaura con `GUIA_BACKUP.md`.
 
 ## 7. Pendientes y decisiones a confirmar
 
-1. **Ítems 19 y 22 del cuestionario de estrés**: verificar en el manual impreso (Tabla 4). El código sigue el `.md`; si el `.md` tiene un error, se corrigen ambos y los tests lo detectarán.
-2. **Interpretación de "puede faltar 1"**: con un ítem faltante tolerado, el puntaje bruto es la suma de los ítems respondidos y se divide por el mismo factor. El `.md` no especifica cómo imputar el faltante, así que no inventé una regla (Regla 1). Confírmalo con el manual impreso.
-3. **Ayuda de antigüedad**: el JSON oficial dice "Ingrese 0 si lleva menos de 1 año" y `Pendientes.md` dice "escriba 1". No modifiqué `official_data` (Regla 1). El backend acepta ambos valores.
+1. ~~Ítems 19 y 22 del estrés~~: **resuelto**, coincide con el documento oficial (punto 10).
+2. ~~Interpretación de "puede faltar 1"~~: **resuelto**, coincide con el documento oficial (punto 10).
+3. ~~Ayuda de antigüedad~~: **resuelto (decisión del usuario, 2026-11-29): 0 = menos de un año**, como dice `ficha_datos_generales.json`. Así esas personas aparecen en la categoría "Menos de un año" de las gráficas. La indicación "escriba 1" de `Pendientes.md` queda descartada (no se modificó `official_data`).
 4. **No implementado (opcional):** digitación con teclado (teclas 0–4 y avance automático), baremos en archivos JSON en lugar de código Python, y paginación visual de la tabla de participantes (el límite de 10.000 ya cubre el caso real).
 5. **Archivos movidos, no borrados** (no hay git para recuperarlos): `backend/obsoletos/` contiene `seeds.py` (insertaba preguntas "[PREGUNTA DE PRUEBA]"), `reset_alembic.py` (borraba el control de versiones, ahora peligroso) e `insert_test_participants.py` (dependía de `seeds.py`). `frontend/obsoletos/` contiene `RiskStackedBarChart.tsx` (código muerto con un bug de porcentajes) y `storage.ts` (importaba módulos inexistentes). Puedes borrar ambas carpetas cuando quieras.
 
