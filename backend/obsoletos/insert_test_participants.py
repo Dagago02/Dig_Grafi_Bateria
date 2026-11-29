@@ -17,14 +17,13 @@ def run_insert_10():
     db = SessionLocal()
     try:
         # 1. Fetch Company & Evaluation
-        company = db.query(Company).filter(Company.nombre == "Empresa Test").first()
+        company = db.query(Company).first()
         if not company:
-            print("Empresa Test no encontrada en base de datos.")
+            print("No se encontró ninguna empresa en la base de datos.")
             return
 
         evaluation = db.query(Evaluation).filter(
-            Evaluation.empresa_id == company.id,
-            Evaluation.nombre == "Evaluación Prueba 2026"
+            Evaluation.empresa_id == company.id
         ).first()
         if not evaluation:
             print("Evaluación Prueba 2026 no encontrada.")

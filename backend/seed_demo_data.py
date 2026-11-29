@@ -42,7 +42,7 @@ def run_seed_demo():
             }
         ]
 
-        questions = db.query(Question).all()
+        questions = db.query(Question).filter(Question.activa.is_(True)).all()
         q_by_forma = {}
         for q in questions:
             if q.forma not in q_by_forma:
@@ -50,10 +50,11 @@ def run_seed_demo():
             q_by_forma[q.forma].append(q)
 
         # Choices for random generation
-        likert4_choices = ["Siempre", "Casi siempre", "Algunas veces", "Nunca"]
-        likert5_choices = ["Siempre", "Casi siempre", "A veces", "Casi nunca", "Nunca"]
+        # Opciones oficiales: intra/extralaboral 5 opciones; estrés 4 opciones (sin "Casi nunca")
+        likert4_choices = ["Siempre", "Casi siempre", "Algunas veces", "Casi nunca", "Nunca"]
+        likert5_choices = ["Siempre", "Casi siempre", "A veces", "Nunca"]
         
-        sexos = ["M", "F"]
+        sexos = ["Masculino", "Femenino"]
         nombres_m = ["Carlos", "Andres", "Luis", "Felipe", "Pedro", "Jorge", "Mateo", "Santiago", "Diego", "Esteban"]
         nombres_f = ["Camila", "Sofia", "Natalia", "Valentina", "Andrea", "Paula", "Lucia", "Gabriela", "Mariana", "Daniela"]
         apellidos = ["Rodriguez", "Gomez", "Martinez", "Lopez", "Diaz", "Castro", "Hernandez", "Ruiz", "Morales", "Torres"]
@@ -121,7 +122,7 @@ def run_seed_demo():
             for i in range(1, 11):
                 cedula = f"{100000000 * comp_idx + 5500 + i}"
                 sexo = random.choice(sexos)
-                nombres = random.choice(nombres_m if sexo == "M" else nombres_f)
+                nombres = random.choice(nombres_m if sexo == "Masculino" else nombres_f)
                 apellidos_choice = f"{random.choice(apellidos)} {random.choice(apellidos)}"
                 
                 # Alternate between Forma A and Forma B
@@ -170,7 +171,7 @@ def run_seed_demo():
                 for q in q_by_forma.get("datos_generales", []):
                     val = "N/A"
                     if q.numero == 1: val = f"{p.nombres} {p.apellidos}"
-                    elif q.numero == 2: val = "Masculino" if p.sexo == "M" else "Femenino"
+                    elif q.numero == 2: val = p.sexo
                     elif q.numero == 3: val = str(2026 - p.edad)
                     elif q.numero == 4: val = p.estado_civil
                     elif q.numero == 5: val = p.nivel_educativo
@@ -195,7 +196,8 @@ def run_seed_demo():
 
                 # Intralaboral (Forma A or B)
                 for q in q_by_forma.get(p.tipo_forma, []):
-                    val = random.choice(likert4_choices)
+                    # Las preguntas filtro (clientes / jefatura) son Sí/No
+                    val = random.choice(["Si", "No"]) if "_FILTRO_" in q.codigo else random.choice(likert4_choices)
                     answers_to_insert.append(Answer(participant_id=p.id, question_id=q.id, value=val))
 
                 # Extralaboral
