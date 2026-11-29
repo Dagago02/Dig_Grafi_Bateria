@@ -136,6 +136,23 @@
 
 ---
 
+### Revisión posterior en la app (reportado por el usuario)
+8. **El digitador no mostraba las respuestas cargadas** (bug anterior a la auditoría). Los botones de opción
+   comparan con el número de la escala (`"4"` = Siempre), pero las respuestas estaban guardadas como texto
+   (`"Siempre"`, `"A veces"`), así que se veía "107 de 107 respondidas" sin ninguna opción marcada.
+   - Migración `003_respuestas_escala_numerica`: convierte las respuestas de escala de texto a su número
+     oficial. No pierde información y los resultados no cambian (verificado: mismos puntajes antes y después).
+     Los valores no válidos (p. ej. "Casi nunca" en estrés) no se tocan.
+   - El backend guarda siempre el número de la escala, aunque reciba el texto.
+   - El digitador también reconoce respuestas en texto (protección adicional).
+9. **Gráficas de estrés vacías sin explicación.** En las empresas demo (Acme y Tecnología), el estrés tiene
+   respuestas "Casi nunca", que no es opción del cuestionario oficial de estrés (solo Siempre / Casi siempre /
+   A veces / Nunca), así que es "No calculable" para todos y las gráficas salían en 0 sin decir por qué.
+   Ahora el dashboard muestra cuántos participantes tienen estrés no calculable y el motivo.
+   Con datos válidos (empresa asjdnijsnbdv) las gráficas de estrés A y B se muestran normalmente.
+
+Pruebas tras estos cambios: 269 pasan en PostgreSQL; 265 pasan en SQLite (4 omitidas, requieren PostgreSQL).
+
 ## 5. Lo que encontrarás en tus datos actuales al actualizar
 
 La simulación del mantenimiento sobre la copia de tu base indicó:
